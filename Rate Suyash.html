@@ -1,0 +1,486 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Rate Suyash</title>
+<meta name="claude:search" content="A playful rating page where friends score Suyash like a game character: an overall vibe score, eight personality stats, a pick-list of areas to level up and an anonymous note. Results appear live as a radar chart, a ranked quest log of improvement areas and a wall of sticky notes. Similar to a 360 feedback form or an RPG character sheet.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap">
+<style>
+/* Layout: one scrolling "character sheet" — hero score card, rating form, live results (radar, quest log, sticky-note wall). */
+:root{
+  --bg:#fff7e8; --card:#ffffff; --ink:#1d1445; --muted:#5d5683;
+  --hot:#ff5b3a; --sun:#ffc933; --mint:#1fbf9f; --lilac:#a99bff;
+  --on-hot:#ffffff; --on-sun:#1d1445; --track:#e7dfcb; --shadow:#1d1445;
+  --note1:#ffe27a; --note2:#b9f0e1; --note3:#d9d0ff; --note4:#ffc4b3;
+  --font-display:'Bricolage Grotesque','Trebuchet MS',system-ui,sans-serif;
+  --font-body:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'Space Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#140e33; --card:#201754; --ink:#f4efff; --muted:#b4acd9;
+    --hot:#ff7a5c; --sun:#ffd24d; --mint:#3ddcb9; --lilac:#b9adff;
+    --on-hot:#1b0f10; --on-sun:#1d1445; --track:#33296f; --shadow:#000000;
+    --note1:#6b5a14; --note2:#14594a; --note3:#41358c; --note4:#7a3a28;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#140e33; --card:#201754; --ink:#f4efff; --muted:#b4acd9;
+  --hot:#ff7a5c; --sun:#ffd24d; --mint:#3ddcb9; --lilac:#b9adff;
+  --on-hot:#1b0f10; --on-sun:#1d1445; --track:#33296f; --shadow:#000000;
+  --note1:#6b5a14; --note2:#14594a; --note3:#41358c; --note4:#7a3a28;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--font-body); font-size:16px; line-height:1.5;
+  padding-block:20px 56px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  background-image:radial-gradient(color-mix(in srgb,var(--ink) 12%,transparent) 1.2px,transparent 1.4px);
+  background-size:22px 22px;
+}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance;line-height:1.05}
+.mono{font-family:var(--font-mono);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+.card{background:var(--card);border:2.5px solid var(--ink);border-radius:18px;box-shadow:6px 6px 0 var(--shadow);padding:22px;min-width:0}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:24px;align-items:stretch}
+.hero-main{display:flex;flex-direction:column;gap:16px;justify-content:center;min-width:0}
+.tag{align-self:flex-start;background:var(--sun);color:var(--on-sun);border:2px solid var(--ink);border-radius:999px;padding:4px 12px;transform:rotate(-2deg)}
+.hero h1{font-size:clamp(2.8rem,9vw,5.6rem);font-weight:800;letter-spacing:-.03em}
+.hero h1 .name{display:inline-block;background:var(--hot);color:var(--on-hot);padding:0 .18em;border:2.5px solid var(--ink);border-radius:14px;transform:rotate(-1.5deg);box-shadow:5px 5px 0 var(--shadow)}
+.hero p{margin:0;font-size:1.1rem;max-width:34ch;color:var(--muted)}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px}
+.btn{cursor:pointer;border:2.5px solid var(--ink);border-radius:14px;padding:12px 20px;font-weight:700;background:var(--card);box-shadow:4px 4px 0 var(--shadow);transition:transform .12s,box-shadow .12s}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--shadow)}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--shadow)}
+.btn.primary{background:var(--hot);color:var(--on-hot)}
+.btn.mint{background:var(--mint);color:#07241d}
+.score{display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center;background:var(--lilac);color:#1d1445;position:relative;overflow:hidden}
+.score .big{font-family:var(--font-display);font-weight:800;font-size:clamp(4.5rem,15vw,7rem);line-height:.9;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.score .of{font-family:var(--font-mono);font-size:.9rem}
+.score .rank{background:#fff;color:#1d1445;border:2px solid #1d1445;border-radius:12px;padding:6px 14px;font-weight:700;transform:rotate(1.5deg)}
+.score .count{font-family:var(--font-mono);font-size:.8rem;letter-spacing:.06em}
+.xp{width:100%;height:14px;border:2px solid #1d1445;border-radius:99px;background:rgba(255,255,255,.55);overflow:hidden}
+.xp i{display:block;height:100%;background:#1d1445;width:0;transition:width .7s cubic-bezier(.2,.9,.3,1)}
+
+/* form */
+.form-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:18px}
+.form-head h2{font-size:clamp(1.7rem,5vw,2.4rem)}
+.step{margin-top:26px;display:flex;flex-direction:column;gap:12px}
+.step>h3{font-size:1.25rem;display:flex;gap:10px;align-items:center}
+.step>h3 .pill{background:var(--ink);color:var(--bg);border-radius:99px;padding:2px 10px;font-family:var(--font-mono);font-size:.75rem;letter-spacing:.06em}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-weight:700}
+.field input[type=text],.field textarea{width:100%;background:var(--bg);border:2.5px solid var(--ink);border-radius:12px;padding:10px 12px}
+.field textarea{min-height:96px;resize:vertical}
+.hint{color:var(--muted);font-size:.9rem}
+.vibe{display:flex;flex-direction:column;gap:8px;background:var(--sun);color:var(--on-sun);border:2.5px solid var(--ink);border-radius:16px;padding:16px}
+.vibe .readout{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.vibe .num{font-family:var(--font-display);font-weight:800;font-size:2.6rem;line-height:1;font-variant-numeric:tabular-nums}
+.vibe .lbl{font-weight:700}
+input[type=range]{width:100%;accent-color:var(--hot);height:30px;cursor:pointer}
+.vibe input[type=range]{accent-color:#1d1445}
+.traits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.trait{background:var(--bg);border:2px solid var(--ink);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.trait .row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.trait b{font-family:var(--font-display);font-size:1.1rem}
+.trait output{font-family:var(--font-mono);font-weight:700;color:var(--hot);font-variant-numeric:tabular-nums}
+.trait .ends{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:.78rem}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{cursor:pointer;background:var(--bg);border:2.5px solid var(--ink);border-radius:999px;padding:8px 14px;font-weight:700;transition:transform .12s,background .12s}
+.chip:hover{transform:translateY(-2px) rotate(-1deg)}
+.chip[aria-pressed="true"]{background:var(--mint);color:#07241d;box-shadow:3px 3px 0 var(--shadow);transform:rotate(-1.5deg)}
+.submit-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:28px}
+.status{font-size:.9rem;color:var(--muted);max-width:44ch}
+
+/* results */
+.sec-title{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.sec-title h2{font-size:clamp(1.7rem,5vw,2.4rem)}
+.results{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.radar-wrap{display:flex;flex-direction:column;gap:12px;align-items:center}
+.radar{width:100%;max-width:420px;height:auto;overflow:visible}
+.radar .ring{fill:none;stroke:var(--track);stroke-width:1.5}
+.radar .axis{stroke:var(--track);stroke-width:1.5}
+.radar .shape{fill:var(--hot);fill-opacity:.35;stroke:var(--hot);stroke-width:3;stroke-linejoin:round}
+.radar .dot{fill:var(--hot);stroke:var(--ink);stroke-width:2}
+.radar text{fill:var(--ink);font-family:var(--font-body);font-size:13px;font-weight:700}
+.radar .val{fill:var(--muted);font-family:var(--font-mono);font-size:11px;font-weight:400}
+.empty{border:2.5px dashed var(--ink);border-radius:14px;padding:18px;color:var(--muted);text-align:center}
+.weak{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.weak span.t{background:var(--lilac);color:#1d1445;border:2px solid var(--ink);border-radius:10px;padding:3px 10px;font-weight:700}
+.quests{display:flex;flex-direction:column;gap:12px;margin:12px 0 0;padding:0;list-style:none}
+.quest{display:flex;flex-direction:column;gap:6px;border:2px solid var(--ink);border-radius:14px;padding:12px 14px;background:var(--bg)}
+.quest .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.quest .top b{font-family:var(--font-display);font-size:1.1rem}
+.quest .top span{font-family:var(--font-mono);font-size:.8rem;font-variant-numeric:tabular-nums}
+.quest .bar{height:12px;border:2px solid var(--ink);border-radius:99px;background:var(--track);overflow:hidden}
+.quest .bar i{display:block;height:100%;background:var(--hot);width:0;transition:width .6s}
+.quest p{margin:0;color:var(--muted);font-size:.9rem}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;margin-top:14px}
+.note{padding:16px 16px 14px;border:2px solid var(--ink);border-radius:6px 6px 18px 6px;box-shadow:4px 4px 0 var(--shadow);display:flex;flex-direction:column;gap:10px;overflow-wrap:anywhere}
+.note p{margin:0;font-weight:500}
+.note small{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;opacity:.75}
+.n1{background:var(--note1)}.n2{background:var(--note2)}.n3{background:var(--note3)}.n4{background:var(--note4)}
+.note{color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 18px;font-weight:700;z-index:20;max-width:calc(100vw - 32px);text-align:center}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+footer{text-align:center;color:var(--muted);font-size:.85rem}
+
+@media (max-width:760px){
+  .hero,.results{grid-template-columns:1fr}
+  .traits{grid-template-columns:1fr}
+  .card{padding:18px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+</style>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="hero-main">
+      <span class="tag mono">Player profile · open for reviews</span>
+      <h1>Rate <span class="name">Suyash</span></h1>
+      <p>Score him like a game character, then tell him which stats need a level-up. Honest and kind works best.</p>
+      <div class="hero-actions">
+        <button class="btn primary" id="jump">Rate Suyash</button>
+        <button class="btn" id="share">Copy link to share</button>
+      </div>
+    </div>
+    <aside class="card score" aria-live="polite">
+      <span class="mono">Average vibe</span>
+      <div class="big" id="avg">–</div>
+      <div class="of">out of 10</div>
+      <div class="xp" aria-hidden="true"><i id="xp"></i></div>
+      <div class="rank" id="rank">Waiting for player one</div>
+      <div class="count" id="count">0 ratings so far</div>
+    </aside>
+  </header>
+
+  <main class="card" id="rate">
+    <div class="form-head">
+      <h2>Your review</h2>
+      <span class="mono" id="mode-note">Takes about a minute</span>
+    </div>
+
+    <div class="field">
+      <label for="name">Your name <span class="hint">(optional, leave empty to stay anonymous)</span></label>
+      <input type="text" id="name" maxlength="30" autocomplete="off" placeholder="Anonymous legend">
+    </div>
+
+    <section class="step">
+      <h3><span class="pill">1</span> Overall vibe</h3>
+      <div class="vibe">
+        <div class="readout"><span class="num" id="overall-num">7</span><span class="lbl" id="overall-lbl"></span></div>
+        <input type="range" id="overall" min="1" max="10" step="1" value="7" aria-label="Overall vibe from 1 to 10">
+      </div>
+    </section>
+
+    <section class="step">
+      <h3><span class="pill">2</span> Character stats</h3>
+      <p class="hint" style="margin:0">Drag each slider. 5 is average, 10 is main-character energy.</p>
+      <div class="traits" id="traits"></div>
+    </section>
+
+    <section class="step">
+      <h3><span class="pill">3</span> Level-up quests</h3>
+      <p class="hint" style="margin:0">Pick up to 4 things Suyash could work on.</p>
+      <div class="chips" id="chips"></div>
+    </section>
+
+    <section class="step">
+      <h3><span class="pill">4</span> One sticky note</h3>
+      <div class="field">
+        <label for="note">Say something he will remember <span class="hint">(optional, 280 characters)</span></label>
+        <textarea id="note" maxlength="280" placeholder="The best thing about Suyash is… and he could try…"></textarea>
+      </div>
+    </section>
+
+    <div class="submit-row">
+      <button class="btn mint" id="submit">Submit my rating</button>
+      <span class="status" id="status"></span>
+    </div>
+  </main>
+
+  <section class="card" id="results">
+    <div class="sec-title"><h2>The scoreboard</h2><span class="mono" id="live-note">Live results</span></div>
+    <div class="results">
+      <div class="radar-wrap">
+        <svg class="radar" id="radar" viewBox="0 0 400 380" role="img" aria-label="Radar chart of average stats"></svg>
+        <div class="weak" id="weak"></div>
+      </div>
+      <div>
+        <h3 style="font-size:1.5rem">Quest log: where to improve</h3>
+        <ol class="quests" id="quests"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-title"><h2>Sticky note wall</h2><span class="mono" id="wall-count"></span></div>
+    <div class="wall" id="wall"></div>
+  </section>
+
+  <footer>Built for Suyash. Be kind, be specific, be funny.</footer>
+</div>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+  var TRAITS=[
+    {k:'humor',l:'Humor',lo:'dry toast',hi:'stand-up'},
+    {k:'kind',l:'Kindness',lo:'frosty',hi:'warm hug'},
+    {k:'reliable',l:'Reliability',lo:'ghost mode',hi:'always there'},
+    {k:'confidence',l:'Confidence',lo:'shy',hi:'unshakeable'},
+    {k:'listen',l:'Listening',lo:'zones out',hi:'all ears'},
+    {k:'chill',l:'Chill level',lo:'panic button',hi:'zen master'},
+    {k:'creative',l:'Creativity',lo:'by the book',hi:'wild ideas'},
+    {k:'energy',l:'Energy',lo:'low battery',hi:'party starter'}
+  ];
+  var QUESTS=[
+    {k:'listen',l:'Listen more',tip:'Let people finish, then repeat back what you heard.'},
+    {k:'time',l:'Be on time',tip:'Set the alarm 15 minutes earlier and treat it as the real start.'},
+    {k:'reply',l:'Reply faster',tip:'Answer the quick ones right away, schedule the long ones.'},
+    {k:'follow',l:'Follow through',tip:'Say yes to fewer things and finish every one you do accept.'},
+    {k:'open',l:'Open up more',tip:'Share one real thing a day, small is fine.'},
+    {k:'spot',l:'Share the spotlight',tip:'Ask a question before telling the story.'},
+    {k:'calm',l:'Stay calm',tip:'Pause for one breath before reacting to stress.'},
+    {k:'feedback',l:'Take feedback',tip:'Say thanks first, think about it later.'},
+    {k:'focus',l:'Stay focused',tip:'One tab, one task, 25 minutes.'},
+    {k:'curious',l:'Be more curious',tip:'Ask one more why than feels necessary.'},
+    {k:'confident',l:'Back yourself',tip:'Speak up first in the next meeting or hangout.'},
+    {k:'fun',l:'Be more playful',tip:'Plan one silly thing every week.'}
+  ];
+  var LABELS=['Needs a patch','Rough build','Under construction','Getting there','Solid average','Pretty good','Really good','Fan favourite','Hall of fame','Legendary'];
+  var RANKS=[[0,'Rookie in training'],[4,'Side quest hero'],[6,'Party favourite'],[7.5,'Fan favourite'],[9,'Final boss of friendship']];
+  var NOTE_CLASS=['n1','n2','n3','n4'];
+  var MAX_PICK=4;
+
+  var $=function(id){return document.getElementById(id)};
+  var dbRatings=[], localRatings=[], col=null, dbWritable=true, myId=null, prefilled=false;
+  var picked={};
+
+  function lsGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+  function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+  localRatings=lsGet('rate-suyash-local',[]);
+  myId=lsGet('rate-suyash-id',null);
+
+  /* ---------- build form ---------- */
+  var tEl=$('traits');
+  TRAITS.forEach(function(t){
+    var d=document.createElement('div');d.className='trait';
+    d.innerHTML='<div class="row"><b></b><output id="o-'+t.k+'">5</output></div>'+
+      '<input type="range" min="1" max="10" step="1" value="5" id="t-'+t.k+'">'+
+      '<div class="ends"><span></span><span></span></div>';
+    d.querySelector('b').textContent=t.l;
+    var sp=d.querySelectorAll('.ends span');sp[0].textContent=t.lo;sp[1].textContent=t.hi;
+    d.querySelector('input').setAttribute('aria-label',t.l);
+    tEl.appendChild(d);
+    d.querySelector('input').addEventListener('input',function(e){$('o-'+t.k).textContent=e.target.value});
+  });
+  var cEl=$('chips');
+  QUESTS.forEach(function(q){
+    var b=document.createElement('button');b.type='button';b.className='chip';b.textContent=q.l;
+    b.setAttribute('aria-pressed','false');
+    b.addEventListener('click',function(){
+      var on=!picked[q.k];
+      if(on&&Object.keys(picked).filter(function(x){return picked[x]}).length>=MAX_PICK){toast('Max '+MAX_PICK+' quests, drop one first');return}
+      picked[q.k]=on;b.setAttribute('aria-pressed',on?'true':'false');
+    });
+    q.el=b;cEl.appendChild(b);
+  });
+  function setOverall(v){$('overall-num').textContent=v;$('overall-lbl').textContent=LABELS[Math.max(0,Math.min(9,v-1))]}
+  $('overall').addEventListener('input',function(e){setOverall(+e.target.value)});
+  setOverall(7);
+
+  /* ---------- helpers ---------- */
+  var toastTimer;
+  function toast(msg){var t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.hidden=true},2600)}
+  function allRatings(){
+    var ids={};dbRatings.forEach(function(r){ids[r.id]=1});
+    return dbRatings.concat(localRatings.filter(function(r){return !ids[r.id]}));
+  }
+  function avg(a){return a.length?a.reduce(function(s,x){return s+x},0)/a.length:0}
+  function rankFor(v){var r=RANKS[0][1];RANKS.forEach(function(x){if(v>=x[0])r=x[1]});return r}
+  function hash(s){var h=0;for(var i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))|0}return Math.abs(h)}
+
+  /* ---------- render ---------- */
+  function render(){
+    var rs=allRatings();
+    var n=rs.length;
+    var a=avg(rs.map(function(r){return +r.overall||0}));
+    $('avg').textContent=n?a.toFixed(1):'–';
+    $('xp').style.width=(n?a*10:0)+'%';
+    $('rank').textContent=n?rankFor(a):'Waiting for player one';
+    $('count').textContent=n+(n===1?' rating so far':' ratings so far');
+    renderRadar(rs);
+    renderQuests(rs);
+    renderWall(rs);
+  }
+
+  function renderRadar(rs){
+    var svg=$('radar'),cx=200,cy=185,R=120,N=TRAITS.length,NS='http://www.w3.org/2000/svg';
+    svg.innerHTML='';
+    function el(tag,attrs,txt){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e}
+    function pt(i,v){var ang=-Math.PI/2+i*2*Math.PI/N;return [cx+Math.cos(ang)*R*v/10,cy+Math.sin(ang)*R*v/10]}
+    [2.5,5,7.5,10].forEach(function(v){
+      var pts=[];for(var i=0;i<N;i++)pts.push(pt(i,v).join(','));
+      el('polygon',{points:pts.join(' '),'class':'ring'});
+    });
+    var means=TRAITS.map(function(t){return avg(rs.map(function(r){return r.traits&&+r.traits[t.k]||0}).filter(function(x){return x>0}))});
+    for(var i=0;i<N;i++){
+      var p=pt(i,10);el('line',{x1:cx,y1:cy,x2:p[0],y2:p[1],'class':'axis'});
+      var lp=pt(i,12.9);
+      var anchor=Math.abs(lp[0]-cx)<8?'middle':(lp[0]>cx?'start':'end');
+      el('text',{x:lp[0],y:lp[1]-2,'text-anchor':anchor},TRAITS[i].l);
+      if(rs.length)el('text',{x:lp[0],y:lp[1]+12,'text-anchor':anchor,'class':'val'},means[i]?means[i].toFixed(1):'–');
+    }
+    if(rs.length){
+      var pts=means.map(function(m,i){return pt(i,m).join(',')}).join(' ');
+      el('polygon',{points:pts,'class':'shape'});
+      means.forEach(function(m,i){var p=pt(i,m);el('circle',{cx:p[0],cy:p[1],r:5,'class':'dot'})});
+    }else{
+      el('text',{x:cx,y:cy+4,'text-anchor':'middle','class':'val'},'Stats appear after the first rating');
+    }
+    var w=$('weak');w.innerHTML='';
+    if(rs.length){
+      var order=TRAITS.map(function(t,i){return {t:t,m:means[i]}}).filter(function(x){return x.m>0}).sort(function(x,y){return x.m-y.m});
+      var lbl=document.createElement('span');lbl.className='mono';lbl.textContent='Lowest stats';w.appendChild(lbl);
+      order.slice(0,2).forEach(function(x){var s=document.createElement('span');s.className='t';s.textContent=x.t.l+' '+x.m.toFixed(1);w.appendChild(s)});
+    }
+  }
+
+  function renderQuests(rs){
+    var ol=$('quests');ol.innerHTML='';
+    var counts={};rs.forEach(function(r){(r.improve||[]).forEach(function(k){counts[k]=(counts[k]||0)+1})});
+    var list=QUESTS.filter(function(q){return counts[q.k]}).sort(function(a,b){return counts[b.k]-counts[a.k]});
+    if(!list.length){
+      var d=document.createElement('li');d.className='empty';d.textContent='No quests yet. Quests appear when friends pick things to improve.';ol.appendChild(d);return;
+    }
+    var top=counts[list[0].k];
+    list.slice(0,6).forEach(function(q){
+      var li=document.createElement('li');li.className='quest';
+      li.innerHTML='<div class="top"><b></b><span></span></div><div class="bar"><i></i></div><p></p>';
+      li.querySelector('b').textContent=q.l;
+      li.querySelector('span').textContent=counts[q.k]+(counts[q.k]===1?' vote':' votes');
+      li.querySelector('p').textContent=q.tip;
+      ol.appendChild(li);
+      var bar=li.querySelector('i');requestAnimationFrame(function(){bar.style.width=(counts[q.k]/top*100)+'%'});
+    });
+  }
+
+  function renderWall(rs){
+    var wall=$('wall');wall.innerHTML='';
+    var notes=rs.filter(function(r){return r.note&&String(r.note).trim()}).sort(function(a,b){return (b.ts||0)-(a.ts||0)}).slice(0,30);
+    $('wall-count').textContent=notes.length?notes.length+(notes.length===1?' note':' notes'):'';
+    if(!notes.length){
+      var d=document.createElement('div');d.className='empty';d.style.gridColumn='1/-1';
+      d.textContent='The wall is empty. Leave the first sticky note.';wall.appendChild(d);return;
+    }
+    notes.forEach(function(r,i){
+      var d=document.createElement('div');d.className='note '+NOTE_CLASS[hash(String(r.id))%4];
+      var rot=((hash(String(r.id)+'r')%7)-3)*0.7;d.style.transform='rotate('+rot+'deg)';
+      var p=document.createElement('p');p.textContent=r.note;
+      var s=document.createElement('small');s.textContent='– '+((r.name&&String(r.name).trim())||'Anonymous')+(r.overall?'  ·  '+r.overall+'/10':'');
+      d.appendChild(p);d.appendChild(s);wall.appendChild(d);
+    });
+  }
+
+  /* ---------- prefill my own previous rating ---------- */
+  function prefill(){
+    if(prefilled||!myId)return;
+    var mine=allRatings().filter(function(r){return r.id===myId})[0];
+    if(!mine)return;
+    prefilled=true;
+    $('name').value=mine.name||'';
+    $('overall').value=mine.overall||7;setOverall(+$('overall').value);
+    TRAITS.forEach(function(t){var v=mine.traits&&mine.traits[t.k];if(v){$('t-'+t.k).value=v;$('o-'+t.k).textContent=v}});
+    QUESTS.forEach(function(q){var on=(mine.improve||[]).indexOf(q.k)>-1;picked[q.k]=on;q.el.setAttribute('aria-pressed',on?'true':'false')});
+    $('note').value=mine.note||'';
+    $('submit').textContent='Update my rating';
+    $('status').textContent='You already rated. Changes replace your earlier rating.';
+  }
+
+  /* ---------- submit ---------- */
+  $('submit').addEventListener('click',async function(){
+    var btn=$('submit');btn.disabled=true;
+    var traits={};TRAITS.forEach(function(t){traits[t.k]=+$('t-'+t.k).value});
+    var data={
+      name:$('name').value.trim().slice(0,30),
+      overall:+$('overall').value,
+      traits:traits,
+      improve:QUESTS.filter(function(q){return picked[q.k]}).map(function(q){return q.k}),
+      note:$('note').value.trim().slice(0,280),
+      ts:Date.now()
+    };
+    if(!myId){myId='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);lsSet('rate-suyash-id',myId)}
+    var saved=false;
+    if(col&&dbWritable){
+      try{await col.doc(myId).set(data);saved=true}
+      catch(e){if(e&&(e.code==='invalid_argument'||e.code==='not_granted'||e.code==='revoked'))dbWritable=false}
+    }
+    if(!saved){
+      data.id=myId;
+      localRatings=localRatings.filter(function(r){return r.id!==myId});localRatings.push(data);
+      lsSet('rate-suyash-local',localRatings);
+      $('status').textContent='Saved on this device only. Ask Suyash for contributor access to add it to the shared scoreboard.';
+      render();
+    }else{
+      $('status').textContent='Thanks! Your rating is on the scoreboard.';
+    }
+    btn.textContent='Update my rating';btn.disabled=false;
+    toast(saved?'Rating sent. Suyash says thanks!':'Saved locally');
+    confetti();
+    $('results').scrollIntoView({behavior:'smooth',block:'start'});
+  });
+
+  $('jump').addEventListener('click',function(){$('rate').scrollIntoView({behavior:'smooth',block:'start'});$('name').focus({preventScroll:true})});
+  $('share').addEventListener('click',function(){
+    var url=location.href.split('#')[0];
+    function fallback(){var ta=document.createElement('textarea');ta.value=url;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Link copied')}catch(e){toast('Copy the link from the address bar')}ta.remove()}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(function(){toast('Link copied. Send it to your friends!')},fallback)}else fallback();
+  });
+
+  /* ---------- confetti ---------- */
+  function confetti(){
+    if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    var c=$('confetti'),ctx=c.getContext('2d');
+    c.width=innerWidth;c.height=innerHeight;
+    var colors=['#ff5b3a','#ffc933','#1fbf9f','#a99bff','#ffffff'];
+    var ps=[];for(var i=0;i<140;i++)ps.push({x:innerWidth/2,y:innerHeight*0.6,vx:(Math.random()-.5)*16,vy:-Math.random()*16-4,w:6+Math.random()*7,h:4+Math.random()*6,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:colors[i%5]});
+    var t0=performance.now();
+    (function frame(t){
+      var dt=t-t0;ctx.clearRect(0,0,c.width,c.height);
+      ps.forEach(function(p){p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore()});
+      if(dt<2600)requestAnimationFrame(frame);else ctx.clearRect(0,0,c.width,c.height);
+    })(t0);
+  }
+
+  /* ---------- data ---------- */
+  render();
+  (async function(){
+    var db=null;
+    try{db=await claude.use('db')}catch(e){db=null}
+    if(!db){$('live-note').textContent='Preview mode: results on this device';return}
+    col=db.collection('ratings');
+    var timer=setTimeout(function(){$('live-note').textContent='Still connecting to the scoreboard…'},10000);
+    col.onSnapshot(function(snap){
+      clearTimeout(timer);
+      dbRatings=snap.docs.map(function(d){var x=d.data()||{};x.id=d.id;return x});
+      if(!snap.metadata.fromCache)$('live-note').textContent='Live results';
+      render();prefill();
+    },function(err){
+      clearTimeout(timer);$('live-note').textContent='Scoreboard unavailable right now';
+    });
+    prefill();
+  })();
+})();
+</script>
+
+</body></html>
